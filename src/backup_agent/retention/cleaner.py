@@ -1,0 +1,32 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+from backup_agent.storage.base import ArchiveInfo, StorageBackend
+
+
+class RetentionCleaner:
+    def __init__(self, job, storage: StorageBackend, max_delete_per_run: int = 1000) -> None:
+        self._job = job
+        self._storage = storage
+        self._max_delete_per_run = max_delete_per_run
+
+    def run(self) -> list[Path]:
+        build_pattern = getattr(self._storage, 'build_name_pattern')
+        archives = self._storage.list_archives(build_pattern(self._job.archive_name_template))
+        victims: set[ArchiveInfo] = set()
+
+        if self._job.retention.keep_days > 0:
+            cutoff = datetime.now(tz=UTC) - timedelta(days=self._job.retention.keep_days)
+            victims.update(info for info in archives if info.mtime < cutoff)
+
+        if self._job.retention.keep_count > 0:
+            newest_first = sorted(archives, key=lambda info: info.mtime, reverse=True)
+            victims.update(newest_first[self._job.retention.keep_count :])
+
+        deleted: list[Path] = []
+        for info in sorted(victims, key=lambda item: item.mtime)[: self._max_delete_per_run]:
+            self._storage.delete_archive(info)
+            deleted.append(info.path)
+        return deleted

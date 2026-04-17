@@ -1,0 +1,35 @@
+from __future__ import annotations
+
+from pathlib import Path
+
+from backup_agent.config.loader import load_config, reload_config
+from backup_agent.jobs.runner import JobRunner
+from backup_agent.logging.setup import setup_logging
+from backup_agent.notify.log import LogNotifier
+from backup_agent.scheduler.manager import SchedulerManager
+from backup_agent.signals import install_handlers
+from backup_agent.state.store import StateStore
+from backup_agent.storage.local import LocalStorage
+
+
+def build_runtime(config_path: Path):
+    cfg = load_config(config_path)
+    setup_logging(cfg.agent)
+    state = StateStore(cfg.agent.state_file)
+    notifier = LogNotifier()
+    runner = JobRunner(cfg, state, notifier, lambda job: LocalStorage(job.destination))
+    scheduler = SchedulerManager(cfg, runner)
+    return cfg, scheduler
+
+
+def run_daemon(config_path: Path) -> int:
+    cfg, scheduler = build_runtime(config_path)
+
+    def _reload() -> None:
+        new_cfg = reload_config(config_path, cfg)
+        scheduler.reschedule_all(new_cfg.jobs)
+
+    install_handlers(scheduler, _reload)
+    scheduler.register_all(cfg.jobs)
+    scheduler.start()
+    return 0
