@@ -1,9 +1,45 @@
-.worktrees
-.worktrees/
-.venv/
+# Python
 __pycache__/
-.pytest_cache/
-.ruff_cache/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+dist/
+build/
+*.egg
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+
+# Worktrees
+.worktrees/
+.worktrees
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Type checking / lint cache
 .mypy_cache/
-htmlcov/
+.ruff_cache/
+.pytest_cache/
 .coverage
+htmlcov/
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Backup agent runtime
+*.part
+state.json
+*.lock
+
+# 真实配置（不提交，只提交 example）
+config.toml
+!deploy/config.example.toml
