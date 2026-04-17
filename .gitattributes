@@ -1,0 +1,19 @@
+# 强制 LF
+* text=auto eol=lf
+
+*.py text eol=lf
+*.toml text eol=lf
+*.md text eol=lf
+*.sh text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+*.json text eol=lf
+*.ini text eol=lf
+*.cfg text eol=lf
+*.txt text eol=lf
+Makefile text eol=lf
+
+*.tar.zst binary
+*.gz binary
+*.zip binary
+*.png binary

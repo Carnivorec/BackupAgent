@@ -1,0 +1,35 @@
+[Unit]
+Description=Backup Agent - Automated Local Backup Daemon
+Documentation=https://github.com/example/backup-agent
+After=local-fs.target
+Wants=local-fs.target
+
+[Service]
+Type=simple
+User=backup
+Group=backup
+ExecStart=/usr/local/lib/backup-agent/.venv/bin/python -m backup_agent run --config /etc/backup-agent/config.toml
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=30
+StartLimitIntervalSec=600
+StartLimitBurst=5
+TimeoutStopSec=630
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+MemoryDenyWriteExecute=yes
+ReadWritePaths=/var/lib/backup-agent /var/log/backup-agent
+Environment=PYTHONUNBUFFERED=1
+Environment=LANG=en_US.UTF-8
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=backup-agent
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,11 @@
+from __future__ import annotations
+
+from datetime import UTC, datetime
+
+
+def utcnow() -> datetime:
+    return datetime.now(tz=UTC)
+
+
+def isoformat(value: datetime) -> str:
+    return value.isoformat()

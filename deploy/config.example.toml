@@ -1,0 +1,43 @@
+[agent]
+state_file = "/var/lib/backup-agent/state.json"
+lock_dir = "/var/lib/backup-agent/locks"
+log_file = "/var/log/backup-agent/agent.log"
+log_level = "INFO"
+log_max_bytes = 52428800
+log_backup_count = 10
+timezone = "Asia/Shanghai"
+scheduler_max_workers = 4
+scheduler_misfire_grace_sec = 3600
+
+[defaults]
+compression_level = 3
+compression_threads = 0
+retention_keep_days = 30
+retention_keep_count = 0
+min_free_bytes = 1073741824
+min_free_percent = 5.0
+follow_symlinks = false
+one_file_system = true
+archive_name_template = "{job}-{timestamp}.tar.zst"
+timestamp_format = "%Y%m%dT%H%M%S"
+
+[[jobs]]
+name = "etc-backup"
+source = "/etc"
+destination = "/mnt/backup/etc"
+enabled = true
+run_on_start = false
+
+[jobs.schedule]
+cron = "0 3 * * *"
+
+[jobs.retention]
+keep_days = 30
+keep_count = 10
+cleanup_interval_seconds = 86400
+
+[jobs.exclude]
+file_globs = ["**/*.swp", "**/*~"]
+dir_globs = []
+regexes = []
+path_prefixes = []
