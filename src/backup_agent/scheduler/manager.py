@@ -13,11 +13,11 @@ class SchedulerManager:
         self._cfg = cfg
         self._runner = runner
         self._scheduler = BlockingScheduler(
-            executors={'default': ThreadPoolExecutor(cfg.agent.scheduler_max_workers)},
+            executors={"default": ThreadPoolExecutor(cfg.agent.scheduler_max_workers)},
             job_defaults={
-                'misfire_grace_time': cfg.agent.scheduler_misfire_grace_sec,
-                'coalesce': True,
-                'max_instances': 1,
+                "misfire_grace_time": cfg.agent.scheduler_misfire_grace_sec,
+                "coalesce": True,
+                "max_instances": 1,
             },
             timezone=cfg.agent.timezone,
         )
@@ -31,25 +31,25 @@ class SchedulerManager:
                 self._runner.run,
                 trigger=trigger,
                 args=[job],
-                id=f'backup:{job.name}',
+                id=f"backup:{job.name}",
                 replace_existing=True,
                 **trigger_kwargs,
             )
             self._scheduler.add_job(
                 self._runner.cleanup,
-                trigger='interval',
+                trigger="interval",
                 seconds=job.retention.cleanup_interval_seconds,
                 args=[job],
-                id=f'cleanup:{job.name}',
+                id=f"cleanup:{job.name}",
                 replace_existing=True,
             )
             if job.run_on_start:
                 self._scheduler.add_job(
                     self._runner.run,
-                    trigger='date',
+                    trigger="date",
                     run_date=datetime.now(tz=ZoneInfo(self._cfg.agent.timezone)) + timedelta(seconds=10),
                     args=[job],
-                    id=f'startup:{job.name}',
+                    id=f"startup:{job.name}",
                     replace_existing=True,
                 )
 
@@ -70,5 +70,5 @@ class SchedulerManager:
 
     def _build_trigger(self, schedule):
         if schedule.interval_seconds is not None:
-            return 'interval', {'seconds': schedule.interval_seconds}
+            return "interval", {"seconds": schedule.interval_seconds}
         return CronTrigger.from_crontab(schedule.cron, timezone=self._cfg.agent.timezone), {}

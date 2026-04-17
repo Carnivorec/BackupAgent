@@ -25,13 +25,15 @@ clean:
 	python - <<'PY'
 from pathlib import Path
 import shutil
+delete_dir = Path('.delete')
+delete_dir.mkdir(exist_ok=True)
 for folder in ['.mypy_cache', '.pytest_cache', '.ruff_cache', 'htmlcov']:
     path = Path(folder)
     if path.exists():
-        shutil.move(str(path), str(path.parent / '.delete' / path.name))
+        shutil.move(str(path), str(delete_dir / path.name))
 coverage = Path('.coverage')
 if coverage.exists():
-    shutil.move(str(coverage), str(coverage.parent / '.delete' / coverage.name))
+    shutil.move(str(coverage), str(delete_dir / coverage.name))
 PY
 
 all: format lint typecheck test

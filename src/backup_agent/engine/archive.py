@@ -33,26 +33,26 @@ class Archiver:
         self._zstd_stream = compressor.stream_writer(output, closefd=False)
         self._tar = tarfile.open(
             fileobj=self._zstd_stream,
-            mode='w|',
+            mode="w|",
             format=tarfile.PAX_FORMAT,
-            encoding='utf-8',
-            errors='surrogateescape',
+            encoding="utf-8",
+            errors="surrogateescape",
         )
 
     def add(self, entry: FSEntry) -> int:
         arcname = os.fsdecode(entry.rel_path)
         abs_path = os.fsdecode(entry.abs_path)
-        if entry.kind == 'dir':
+        if entry.kind == "dir":
             tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
             self._tar.addfile(tarinfo)
             return 0
-        if entry.kind == 'symlink':
+        if entry.kind == "symlink":
             tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
             self._tar.addfile(tarinfo)
             return 0
-        if entry.kind == 'file':
+        if entry.kind == "file":
             tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
-            with open(abs_path, 'rb') as handle:
+            with open(abs_path, "rb") as handle:
                 self._tar.addfile(tarinfo, fileobj=handle)
             return int(entry.stat_result.st_size if entry.stat_result is not None else tarinfo.size)
         return 0

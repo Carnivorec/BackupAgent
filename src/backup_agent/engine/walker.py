@@ -12,7 +12,7 @@ from backup_agent.engine.exclusion import Excluder
 class FSEntry:
     rel_path: bytes
     abs_path: bytes
-    kind: Literal['file', 'dir', 'symlink', 'other']
+    kind: Literal["file", "dir", "symlink", "other"]
     stat_result: os.stat_result | None
 
 
@@ -37,7 +37,7 @@ def walk(
 
         for entry in entries:
             name_bytes = os.fsencode(entry.name)
-            rel_path = name_bytes if not rel_prefix else rel_prefix + b'/' + name_bytes
+            rel_path = name_bytes if not rel_prefix else rel_prefix + b"/" + name_bytes
             abs_path = Path(entry.path)
             abs_path_bytes = os.fsencode(os.fspath(abs_path))
             try:
@@ -51,7 +51,7 @@ def walk(
                 if excluder.match_file(rel_path):
                     continue
                 link_stat = entry.stat(follow_symlinks=False)
-                yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind='symlink', stat_result=link_stat)
+                yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind="symlink", stat_result=link_stat)
                 continue
 
             try:
@@ -70,19 +70,19 @@ def walk(
                     continue
                 dir_key = (effective_dev, effective_ino)
                 if follow_symlinks and dir_key in seen_dirs:
-                    on_error(rel_path, RuntimeError('directory loop detected'))
+                    on_error(rel_path, RuntimeError("directory loop detected"))
                     continue
                 seen_dirs.add(dir_key)
-                yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind='dir', stat_result=stat_result)
+                yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind="dir", stat_result=stat_result)
                 yield from _walk_directory(abs_path, rel_path)
                 continue
 
             if is_file:
                 if excluder.match_file(rel_path):
                     continue
-                yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind='file', stat_result=stat_result)
+                yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind="file", stat_result=stat_result)
                 continue
 
-            yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind='other', stat_result=stat_result)
+            yield FSEntry(rel_path=rel_path, abs_path=abs_path_bytes, kind="other", stat_result=stat_result)
 
-    yield from _walk_directory(source_path, b'')
+    yield from _walk_directory(source_path, b"")

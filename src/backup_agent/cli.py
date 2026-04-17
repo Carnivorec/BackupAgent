@@ -16,46 +16,52 @@ from backup_agent.storage.local import LocalStorage
 
 
 @click.group()
-@click.option('--config', '-c', 'config_path', default='/etc/backup-agent/config.toml', type=click.Path(dir_okay=False, path_type=Path))
+@click.option(
+    "--config",
+    "-c",
+    "config_path",
+    default="/etc/backup-agent/config.toml",
+    type=click.Path(dir_okay=False, path_type=Path),
+)
 @click.pass_context
 def cli(ctx: click.Context, config_path: Path) -> None:
     ctx.ensure_object(dict)
-    ctx.obj['config_path'] = config_path
+    ctx.obj["config_path"] = config_path
 
 
 @cli.command()
 @click.pass_context
 def run(ctx: click.Context) -> None:
-    raise SystemExit(main_module.run_daemon(ctx.obj['config_path']))
+    raise SystemExit(main_module.run_daemon(ctx.obj["config_path"]))
 
 
 @cli.command()
 @click.pass_context
 def validate(ctx: click.Context) -> None:
-    load_config(ctx.obj['config_path'])
-    click.echo('配置有效')
+    load_config(ctx.obj["config_path"])
+    click.echo("配置有效")
 
 
-@cli.command('run-once')
-@click.option('--job', 'job_name', required=True)
+@cli.command("run-once")
+@click.option("--job", "job_name", required=True)
 @click.pass_context
 def run_once(ctx: click.Context, job_name: str) -> None:
-    cfg = load_config(ctx.obj['config_path'])
+    cfg = load_config(ctx.obj["config_path"])
     state = StateStore(cfg.agent.state_file)
     runner = JobRunner(cfg, state, LogNotifier(), lambda job: LocalStorage(job.destination))
     job = _get_job(cfg, job_name)
     result = runner.run(job)
-    click.echo(f'{result.job_name}: {result.status}')
-    if result.status == 'failed':
+    click.echo(f"{result.job_name}: {result.status}")
+    if result.status == "failed":
         raise SystemExit(2)
 
 
 @cli.command()
-@click.option('--job', 'job_name', required=True)
-@click.option('--limit', type=int, default=200)
+@click.option("--job", "job_name", required=True)
+@click.option("--limit", type=int, default=200)
 @click.pass_context
 def dryrun(ctx: click.Context, job_name: str, limit: int) -> None:
-    cfg = load_config(ctx.obj['config_path'])
+    cfg = load_config(ctx.obj["config_path"])
     job = _get_job(cfg, job_name)
     excluder = Excluder(job.exclude)
     included: list[str] = []
@@ -69,31 +75,31 @@ def dryrun(ctx: click.Context, job_name: str, limit: int) -> None:
         if len(included) >= limit:
             break
 
-    for path in sorted(job.source.rglob('*')):
+    for path in sorted(job.source.rglob("*")):
         if len(excluded) >= limit:
             break
-        rel = path.relative_to(job.source).as_posix().encode('utf-8')
+        rel = path.relative_to(job.source).as_posix().encode("utf-8")
         matched = excluder.match_dir(rel) if path.is_dir() else excluder.match_file(rel)
         if matched:
-            excluded.append(rel.decode('utf-8', errors='surrogateescape'))
+            excluded.append(rel.decode("utf-8", errors="surrogateescape"))
 
-    click.echo('包含:')
+    click.echo("包含:")
     for item in included:
-        click.echo(f'  {item}')
-    click.echo('排除:')
+        click.echo(f"  {item}")
+    click.echo("排除:")
     for item in excluded:
-        click.echo(f'  {item}')
+        click.echo(f"  {item}")
 
 
 @cli.command()
 @click.pass_context
 def status(ctx: click.Context) -> None:
-    cfg = load_config(ctx.obj['config_path'])
+    cfg = load_config(ctx.obj["config_path"])
     state = StateStore(cfg.agent.state_file).load()
     for job in cfg.jobs:
         job_state = state.get(job.name)
         if not job_state:
-            click.echo(f'{job.name}: never-run')
+            click.echo(f"{job.name}: never-run")
             continue
         click.echo(f"{job.name}: {job_state['last_status']} archive={job_state.get('last_archive')}")
 
@@ -102,4 +108,4 @@ def _get_job(cfg, job_name: str):
     for job in cfg.jobs:
         if job.name == job_name:
             return job
-    raise click.ClickException(f'unknown job: {job_name}')
+    raise click.ClickException(f"unknown job: {job_name}")

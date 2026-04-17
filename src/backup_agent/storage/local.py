@@ -17,8 +17,8 @@ class LocalStorage(StorageBackend):
 
     def open_write(self, archive_name: str) -> tuple[IO[bytes], Path]:
         final_path = self._unique_path(self.destination / archive_name)
-        tmp_path = Path(str(final_path) + '.part')
-        handle = tmp_path.open('wb', buffering=0)
+        tmp_path = Path(str(final_path) + ".part")
+        handle = tmp_path.open("wb", buffering=0)
         return handle, final_path
 
     def fsync(self, handle: IO[bytes]) -> None:
@@ -32,20 +32,22 @@ class LocalStorage(StorageBackend):
     def list_archives(self, name_pattern: re.Pattern[str]) -> list[ArchiveInfo]:
         archives: list[ArchiveInfo] = []
         for item in self.destination.iterdir():
-            if not item.is_file() or item.name.endswith('.part'):
+            if not item.is_file() or item.name.endswith(".part"):
                 continue
-            if item.name.endswith('.sha256') or item.name.endswith('.manifest.json'):
+            if item.name.endswith(".sha256") or item.name.endswith(".manifest.json"):
                 continue
             if name_pattern.match(item.name):
                 stat_result = item.stat()
                 archives.append(
-                    ArchiveInfo(path=item, mtime=datetime.fromtimestamp(stat_result.st_mtime, tz=UTC), size=stat_result.st_size)
+                    ArchiveInfo(
+                        path=item, mtime=datetime.fromtimestamp(stat_result.st_mtime, tz=UTC), size=stat_result.st_size
+                    )
                 )
         archives.sort(key=lambda info: info.mtime)
         return archives
 
     def delete_archive(self, info: ArchiveInfo) -> None:
-        for candidate in [info.path, Path(str(info.path) + '.sha256'), Path(str(info.path) + '.manifest.json')]:
+        for candidate in [info.path, Path(str(info.path) + ".sha256"), Path(str(info.path) + ".manifest.json")]:
             if candidate.exists():
                 move_to_delete(candidate)
 
@@ -57,24 +59,24 @@ class LocalStorage(StorageBackend):
 
     def build_name_pattern(self, template: str) -> re.Pattern[str]:
         token_patterns = {
-            '{job}': r'[^/]+',
-            '{timestamp}': r'[^/]+',
-            '{host}': r'[^/]+',
-            '{date}': r'\d{8}',
-            '{time}': r'\d{6}',
+            "{job}": r"[^/]+",
+            "{timestamp}": r"[^/]+",
+            "{host}": r"[^/]+",
+            "{date}": r"\d{8}",
+            "{time}": r"\d{6}",
         }
         regex = re.escape(template)
         for token, pattern in token_patterns.items():
             regex = regex.replace(re.escape(token), pattern)
-        return re.compile(f'^{regex}$')
+        return re.compile(f"^{regex}$")
 
     def _unique_path(self, path: Path) -> Path:
         if not path.exists():
             return path
-        suffixes = ''.join(path.suffixes)
-        stem = path.name[:-len(suffixes)] if suffixes else path.name
+        suffixes = "".join(path.suffixes)
+        stem = path.name[: -len(suffixes)] if suffixes else path.name
         for index in range(1, 1000):
-            candidate = path.with_name(f'{stem}-{index}{suffixes}')
+            candidate = path.with_name(f"{stem}-{index}{suffixes}")
             if not candidate.exists():
                 return candidate
-        raise RuntimeError(f'cannot find unique path for {path}')
+        raise RuntimeError(f"cannot find unique path for {path}")

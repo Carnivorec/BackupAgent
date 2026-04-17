@@ -21,16 +21,16 @@ class FileLock:
         self._handle: IO[str] | None = None
         self._fallback: CrossPlatformFileLock | None = None
 
-    def __enter__(self) -> 'FileLock':
+    def __enter__(self) -> "FileLock":
         self._path.parent.mkdir(parents=True, exist_ok=True)
         if fcntl is None:
             self._fallback = CrossPlatformFileLock(str(self._path))
             try:
                 self._fallback.acquire(timeout=-1 if self._blocking else 0)
             except TimeoutError as exc:
-                raise AlreadyRunning(f'lock already held: {self._path}') from exc
+                raise AlreadyRunning(f"lock already held: {self._path}") from exc
             return self
-        self._handle = self._path.open('a+', encoding='utf-8')
+        self._handle = self._path.open("a+", encoding="utf-8")
         flags = fcntl.LOCK_EX
         if not self._blocking:
             flags |= fcntl.LOCK_NB
@@ -39,7 +39,7 @@ class FileLock:
         except BlockingIOError as exc:
             self._handle.close()
             self._handle = None
-            raise AlreadyRunning(f'lock already held: {self._path}') from exc
+            raise AlreadyRunning(f"lock already held: {self._path}") from exc
         return self
 
     def __exit__(self, exc_type, exc, tb) -> None:

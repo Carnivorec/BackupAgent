@@ -16,18 +16,18 @@ def setup_logging(cfg) -> None:
             filename=cfg.log_file,
             maxBytes=cfg.log_max_bytes,
             backupCount=cfg.log_backup_count,
-            encoding='utf-8',
+            encoding="utf-8",
         )
     )
     logging.basicConfig(
         level=getattr(logging, cfg.log_level),
-        format='%(message)s',
+        format="%(message)s",
         handlers=handlers,
         force=True,
     )
     structlog.configure(
         processors=[
-            structlog.processors.TimeStamper(fmt='iso', key='time'),
+            structlog.processors.TimeStamper(fmt="iso", key="time"),
             structlog.processors.add_log_level,
             structlog.processors.JSONRenderer(),
         ],

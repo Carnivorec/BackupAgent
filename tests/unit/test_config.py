@@ -25,9 +25,9 @@ def test_load_config_merges_defaults_and_creates_destination(tmp_path: Path) -> 
         tmp_path / "config.toml",
         f'''
         [agent]
-        state_file = "{toml_path(tmp_path / 'state.json')}"
-        lock_dir = "{toml_path(tmp_path / 'locks')}"
-        log_file = "{toml_path(tmp_path / 'agent.log')}"
+        state_file = "{toml_path(tmp_path / "state.json")}"
+        lock_dir = "{toml_path(tmp_path / "locks")}"
+        log_file = "{toml_path(tmp_path / "agent.log")}"
 
         [defaults]
         compression_level = 7

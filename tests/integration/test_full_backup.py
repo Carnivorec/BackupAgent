@@ -28,9 +28,9 @@ def make_job(tmp_path: Path) -> JobConfig:
 
 def read_archive_members(path: Path) -> list[str]:
     dctx = zstandard.ZstdDecompressor()
-    with path.open('rb') as compressed:
+    with path.open("rb") as compressed:
         payload = dctx.stream_reader(compressed).read()
-    with tarfile.open(fileobj=io.BytesIO(payload), mode='r:') as archive:
+    with tarfile.open(fileobj=io.BytesIO(payload), mode="r:") as archive:
         return sorted(member.name for member in archive.getmembers())
 
 

@@ -13,7 +13,7 @@ class RetentionCleaner:
         self._max_delete_per_run = max_delete_per_run
 
     def run(self) -> list[Path]:
-        build_pattern = getattr(self._storage, 'build_name_pattern')
+        build_pattern = getattr(self._storage, "build_name_pattern")
         archives = self._storage.list_archives(build_pattern(self._job.archive_name_template))
         victims: set[ArchiveInfo] = set()
 

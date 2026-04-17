@@ -17,7 +17,7 @@ def test_local_storage_open_finalize_and_list_archives(tmp_path: Path) -> None:
     handle.close()
 
     tmp_pathname = Path(handle.name)
-    assert tmp_pathname.name.endswith('.part')
+    assert tmp_pathname.name.endswith(".part")
 
     storage.finalize(tmp_pathname, final_path)
 
@@ -41,7 +41,7 @@ def test_local_storage_delete_archive_moves_files_into_delete_folder(tmp_path: P
     info = ArchiveInfo(path=archive, mtime=datetime.now(tz=UTC), size=archive.stat().st_size)
     storage.delete_archive(info)
 
-    delete_dir = tmp_path / '.delete'
+    delete_dir = tmp_path / ".delete"
     assert not archive.exists()
     assert (delete_dir / archive.name).exists()
     assert (delete_dir / f"{archive.name}.sha256").exists()

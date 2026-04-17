@@ -65,7 +65,7 @@ class BackupEngine:
                 finished_at=datetime.now(tz=UTC),
                 archive_sha256=archive_sha256,
             )
-            stats.excluded_count = excluder.stats()['matched_paths']
+            stats.excluded_count = excluder.stats()["matched_paths"]
             stats.duration_seconds = (datetime.now(tz=UTC) - started_at).total_seconds()
             return final_path, stats
         except Exception:
@@ -78,12 +78,12 @@ class BackupEngine:
             raise
 
     def _record_entry(self, stats: BackupStats, entry: FSEntry, raw_size: int) -> None:
-        if entry.kind == 'file':
+        if entry.kind == "file":
             stats.file_count += 1
             stats.total_source_bytes += raw_size
-        elif entry.kind == 'dir':
+        elif entry.kind == "dir":
             stats.dir_count += 1
-        elif entry.kind == 'symlink':
+        elif entry.kind == "symlink":
             stats.symlink_count += 1
         else:
             stats.skipped_error_count += 1
@@ -94,11 +94,11 @@ class BackupEngine:
     def _render_archive_name(self, current_time: datetime) -> str:
         timestamp = current_time.strftime(self._job.timestamp_format)
         replacements = {
-            '{job}': self._job.name,
-            '{timestamp}': timestamp,
-            '{host}': socket.gethostname(),
-            '{date}': current_time.strftime('%Y%m%d'),
-            '{time}': current_time.strftime('%H%M%S'),
+            "{job}": self._job.name,
+            "{timestamp}": timestamp,
+            "{host}": socket.gethostname(),
+            "{date}": current_time.strftime("%Y%m%d"),
+            "{time}": current_time.strftime("%H%M%S"),
         }
         archive_name = self._job.archive_name_template
         for token, value in replacements.items():

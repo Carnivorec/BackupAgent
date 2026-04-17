@@ -5,7 +5,7 @@ import shutil
 from pathlib import Path
 
 
-DELETE_DIRNAME = '.delete'
+DELETE_DIRNAME = ".delete"
 
 
 def ensure_dir(path: Path, mode: int = 0o750) -> None:
@@ -24,7 +24,7 @@ def get_disk_usage(path: Path) -> tuple[int, int]:
 def atomic_write_bytes(path: Path, data: bytes, mode: int = 0o640) -> None:
     ensure_dir(path.parent)
     tmp_path = path.with_name(f".{path.name}.tmp")
-    with tmp_path.open('wb') as handle:
+    with tmp_path.open("wb") as handle:
         handle.write(data)
         handle.flush()
         os.fsync(handle.fileno())
@@ -37,7 +37,7 @@ def atomic_write_bytes(path: Path, data: bytes, mode: int = 0o640) -> None:
 
 
 def fsync_dir(path: Path) -> None:
-    if os.name == 'nt':
+    if os.name == "nt":
         return
     dir_fd = os.open(path, os.O_RDONLY)
     try:

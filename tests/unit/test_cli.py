@@ -25,7 +25,8 @@ min_free_percent = 0
 
 [jobs.schedule]
 interval_seconds = 3600
-""".strip() + "\n",
+""".strip()
+        + "\n",
         encoding="utf-8",
         newline="\n",
     )
@@ -77,7 +78,7 @@ def test_dryrun_lists_included_and_excluded_paths(tmp_path: Path) -> None:
     (source / "logs").mkdir()
     (source / "logs" / "ignored.log").write_text("ignore", encoding="utf-8")
     (source / "keep.txt").write_text("keep", encoding="utf-8")
-    config_path = (tmp_path / "config.toml")
+    config_path = tmp_path / "config.toml"
     state_file = tmp_path / "state.json"
     lock_dir = tmp_path / "locks"
     log_file = tmp_path / "agent.log"
@@ -101,7 +102,8 @@ interval_seconds = 3600
 [jobs.exclude]
 path_prefixes = ["logs/"]
 file_globs = ["**/*.log"]
-""".strip() + "\n",
+""".strip()
+        + "\n",
         encoding="utf-8",
         newline="\n",
     )

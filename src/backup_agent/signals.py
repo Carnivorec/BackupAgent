@@ -10,9 +10,9 @@ def install_handlers(scheduler, reload_cb) -> None:
     def _reload(signum, frame) -> None:
         reload_cb()
 
-    if hasattr(signal, 'SIGTERM'):
+    if hasattr(signal, "SIGTERM"):
         signal.signal(signal.SIGTERM, _graceful_shutdown)
-    if hasattr(signal, 'SIGINT'):
+    if hasattr(signal, "SIGINT"):
         signal.signal(signal.SIGINT, _graceful_shutdown)
-    if hasattr(signal, 'SIGHUP'):
+    if hasattr(signal, "SIGHUP"):
         signal.signal(signal.SIGHUP, _reload)
