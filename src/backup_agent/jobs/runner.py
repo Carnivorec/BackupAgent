@@ -1,10 +1,11 @@
 from __future__ import annotations
 
 import os
+from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import Callable, Literal
+from typing import TYPE_CHECKING, Literal
 
 from backup_agent.engine.backup import BackupEngine
 from backup_agent.errors import AlreadyRunning, DiskFullError, SourceUnavailableError
@@ -13,6 +14,12 @@ from backup_agent.state.lock import FileLock
 from backup_agent.utils.fs import ensure_dir, get_disk_usage, move_to_delete
 from backup_agent.utils.humanize import humanize_bytes
 from backup_agent.utils.time import utcnow
+
+if TYPE_CHECKING:
+    from backup_agent.config.schema import AppConfig, JobConfig
+    from backup_agent.notify.base import Notifier
+    from backup_agent.state.store import StateStore
+    from backup_agent.storage.base import StorageBackend
 
 
 @dataclass(frozen=True)
@@ -30,13 +37,19 @@ class JobResult:
 
 
 class JobRunner:
-    def __init__(self, cfg, state, notifier, storage_factory: Callable) -> None:
+    def __init__(
+        self,
+        cfg: AppConfig,
+        state: StateStore,
+        notifier: Notifier,
+        storage_factory: Callable[[JobConfig], StorageBackend],
+    ) -> None:
         self._cfg = cfg
         self._state = state
         self._notifier = notifier
         self._storage_factory = storage_factory
 
-    def run(self, job) -> JobResult:
+    def run(self, job: JobConfig) -> JobResult:
         started_at = utcnow()
         lock_path = self._cfg.agent.lock_dir / f"{job.name}.lock"
         try:
@@ -90,12 +103,12 @@ class JobRunner:
             self._notifier.on_skipped(job, result)
         return result
 
-    def cleanup(self, job) -> None:
+    def cleanup(self, job: JobConfig) -> None:
         lock_path = self._cfg.agent.lock_dir / f"cleanup-{job.name}.lock"
         with FileLock(lock_path, blocking=False):
             RetentionCleaner(job, self._storage_factory(job)).run()
 
-    def _preflight(self, job) -> None:
+    def _preflight(self, job: JobConfig) -> None:
         if not job.source.exists() or not job.source.is_dir() or not os.access(job.source, os.R_OK):
             raise SourceUnavailableError(f"source is not readable: {job.source}")
         ensure_dir(job.destination)

@@ -50,6 +50,10 @@ python_version = "3.11"
 mypy_path = ["src"]
 packages = ["backup_agent"]
 
+[[tool.mypy.overrides]]
+module = ["apscheduler.*"]
+ignore_missing_imports = true
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]

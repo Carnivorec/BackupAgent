@@ -2,18 +2,16 @@ from __future__ import annotations
 
 import os
 import shutil
+from contextlib import suppress
 from pathlib import Path
-
 
 DELETE_DIRNAME = ".delete"
 
 
 def ensure_dir(path: Path, mode: int = 0o750) -> None:
     path.mkdir(parents=True, exist_ok=True)
-    try:
+    with suppress(PermissionError):
         os.chmod(path, mode)
-    except PermissionError:
-        pass
 
 
 def get_disk_usage(path: Path) -> tuple[int, int]:
@@ -29,10 +27,8 @@ def atomic_write_bytes(path: Path, data: bytes, mode: int = 0o640) -> None:
         handle.flush()
         os.fsync(handle.fileno())
     os.replace(tmp_path, path)
-    try:
+    with suppress(PermissionError):
         os.chmod(path, mode)
-    except PermissionError:
-        pass
     fsync_dir(path.parent)
 
 

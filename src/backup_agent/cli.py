@@ -5,11 +5,12 @@ from pathlib import Path
 
 import click
 
+import backup_agent.main as main_module
 from backup_agent.config.loader import load_config
+from backup_agent.config.schema import AppConfig, JobConfig
 from backup_agent.engine.exclusion import Excluder
 from backup_agent.engine.walker import walk
 from backup_agent.jobs.runner import JobRunner
-import backup_agent.main as main_module
 from backup_agent.notify.log import LogNotifier
 from backup_agent.state.store import StateStore
 from backup_agent.storage.local import LocalStorage
@@ -104,7 +105,7 @@ def status(ctx: click.Context) -> None:
         click.echo(f"{job.name}: {job_state['last_status']} archive={job_state.get('last_archive')}")
 
 
-def _get_job(cfg, job_name: str):
+def _get_job(cfg: AppConfig, job_name: str) -> JobConfig:
     for job in cfg.jobs:
         if job.name == job_name:
             return job

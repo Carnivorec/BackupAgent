@@ -1,11 +1,13 @@
 from __future__ import annotations
 
 import socket
+from contextlib import suppress
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-from backup_agent.engine.archive import Archiver, HashingWriter
+from backup_agent.config.schema import JobConfig
+from backup_agent.engine.archive import Archiver
 from backup_agent.engine.exclusion import Excluder
 from backup_agent.engine.manifest import write_manifest, write_sha256
 from backup_agent.engine.walker import FSEntry, walk
@@ -27,7 +29,7 @@ class BackupStats:
 
 
 class BackupEngine:
-    def __init__(self, job) -> None:
+    def __init__(self, job: JobConfig) -> None:
         self._job = job
 
     def run(self, storage: StorageBackend) -> tuple[Path, BackupStats]:
@@ -36,8 +38,7 @@ class BackupEngine:
         excluder = Excluder(self._job.exclude)
         handle, final_path = storage.open_write(self._render_archive_name(started_at))
         tmp_path = Path(handle.name)
-        hashing_writer = HashingWriter(handle)
-        archiver = Archiver(hashing_writer, level=self._job.compression_level, threads=self._job.compression_threads)
+        archiver = Archiver(handle, level=self._job.compression_level, threads=self._job.compression_threads)
         try:
             entries = walk(
                 self._job.source,
@@ -55,8 +56,8 @@ class BackupEngine:
             handle.close()
             storage.finalize(tmp_path, final_path)
             stats.archive_size = final_path.stat().st_size
-            archive_sha256 = hashing_writer.hexdigest()
-            write_sha256(final_path)
+            sha_path = write_sha256(final_path)
+            archive_sha256 = sha_path.read_text(encoding="utf-8").split()[0]
             write_manifest(
                 archive_path=final_path,
                 job=self._job,
@@ -69,10 +70,8 @@ class BackupEngine:
             stats.duration_seconds = (datetime.now(tz=UTC) - started_at).total_seconds()
             return final_path, stats
         except Exception:
-            try:
+            with suppress(Exception):
                 handle.close()
-            except Exception:
-                pass
             if tmp_path.exists():
                 move_to_delete(tmp_path)
             raise

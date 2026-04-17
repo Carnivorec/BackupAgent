@@ -39,3 +39,7 @@ class StorageBackend(abc.ABC):
     @abc.abstractmethod
     def write_sidecar(self, path: Path, content: bytes) -> None:
         raise NotImplementedError
+
+    @abc.abstractmethod
+    def build_name_pattern(self, template: str) -> re.Pattern[str]:
+        raise NotImplementedError

@@ -2,12 +2,14 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-from typing import Any
+from typing import TYPE_CHECKING, Any, cast
 
-from backup_agent.jobs.runner import JobResult
 from backup_agent.state.lock import FileLock
 from backup_agent.utils.fs import atomic_write_bytes
 from backup_agent.utils.time import utcnow
+
+if TYPE_CHECKING:
+    from backup_agent.jobs.runner import JobResult
 
 
 class StateStore:
@@ -21,7 +23,10 @@ class StateStore:
             payload = json.loads(self._path.read_text(encoding="utf-8"))
         except (OSError, json.JSONDecodeError):
             return {}
-        return payload.get("jobs", {})
+        jobs = payload.get("jobs")
+        if not isinstance(jobs, dict):
+            return {}
+        return cast(dict[str, dict[str, Any]], jobs)
 
     def update(self, result: JobResult) -> None:
         with FileLock(self._path.with_suffix(self._path.suffix + ".lock"), blocking=True):

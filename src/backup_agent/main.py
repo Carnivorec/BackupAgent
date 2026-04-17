@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from backup_agent.config.loader import load_config, reload_config
+from backup_agent.config.schema import AppConfig
 from backup_agent.jobs.runner import JobRunner
 from backup_agent.logging.setup import setup_logging
 from backup_agent.notify.log import LogNotifier
@@ -12,7 +13,7 @@ from backup_agent.state.store import StateStore
 from backup_agent.storage.local import LocalStorage
 
 
-def build_runtime(config_path: Path):
+def build_runtime(config_path: Path) -> tuple[AppConfig, SchedulerManager]:
     cfg = load_config(config_path)
     setup_logging(cfg.agent)
     state = StateStore(cfg.agent.state_file)

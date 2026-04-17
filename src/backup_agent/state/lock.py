@@ -1,17 +1,20 @@
 from __future__ import annotations
 
-import os
 from pathlib import Path
-from typing import IO
+from typing import IO, Any
 
 from filelock import FileLock as CrossPlatformFileLock
+from filelock import Timeout as FileLockTimeout
 
 from backup_agent.errors import AlreadyRunning
 
+_fcntl: Any | None
 try:
-    import fcntl  # type: ignore[attr-defined]
+    import fcntl as _fcntl
 except ImportError:  # pragma: no cover - windows fallback
-    fcntl = None  # type: ignore[assignment]
+    _fcntl = None
+
+fcntl = _fcntl
 
 
 class FileLock:
@@ -21,13 +24,13 @@ class FileLock:
         self._handle: IO[str] | None = None
         self._fallback: CrossPlatformFileLock | None = None
 
-    def __enter__(self) -> "FileLock":
+    def __enter__(self) -> FileLock:
         self._path.parent.mkdir(parents=True, exist_ok=True)
         if fcntl is None:
             self._fallback = CrossPlatformFileLock(str(self._path))
             try:
                 self._fallback.acquire(timeout=-1 if self._blocking else 0)
-            except TimeoutError as exc:
+            except FileLockTimeout as exc:
                 raise AlreadyRunning(f"lock already held: {self._path}") from exc
             return self
         self._handle = self._path.open("a+", encoding="utf-8")
@@ -42,7 +45,7 @@ class FileLock:
             raise AlreadyRunning(f"lock already held: {self._path}") from exc
         return self
 
-    def __exit__(self, exc_type, exc, tb) -> None:
+    def __exit__(self, exc_type: object, exc: object, tb: object) -> None:
         if self._fallback is not None:
             self._fallback.release()
             self._fallback = None

@@ -3,17 +3,18 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+from backup_agent.config.schema import JobConfig
 from backup_agent.storage.base import ArchiveInfo, StorageBackend
 
 
 class RetentionCleaner:
-    def __init__(self, job, storage: StorageBackend, max_delete_per_run: int = 1000) -> None:
+    def __init__(self, job: JobConfig, storage: StorageBackend, max_delete_per_run: int = 1000) -> None:
         self._job = job
         self._storage = storage
         self._max_delete_per_run = max_delete_per_run
 
     def run(self) -> list[Path]:
-        build_pattern = getattr(self._storage, "build_name_pattern")
+        build_pattern = self._storage.build_name_pattern
         archives = self._storage.list_archives(build_pattern(self._job.archive_name_template))
         victims: set[ArchiveInfo] = set()
 

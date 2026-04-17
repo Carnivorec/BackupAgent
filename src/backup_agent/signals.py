@@ -1,13 +1,20 @@
 from __future__ import annotations
 
 import signal
+from collections.abc import Callable
+from types import FrameType
+from typing import Protocol
 
 
-def install_handlers(scheduler, reload_cb) -> None:
-    def _graceful_shutdown(signum, frame) -> None:
+class ShutdownScheduler(Protocol):
+    def shutdown(self, wait: bool) -> None: ...
+
+
+def install_handlers(scheduler: ShutdownScheduler, reload_cb: Callable[[], None]) -> None:
+    def _graceful_shutdown(signum: int, frame: FrameType | None) -> None:
         scheduler.shutdown(wait=True)
 
-    def _reload(signum, frame) -> None:
+    def _reload(signum: int, frame: FrameType | None) -> None:
         reload_cb()
 
     if hasattr(signal, "SIGTERM"):

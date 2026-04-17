@@ -17,7 +17,7 @@ if TYPE_CHECKING:
 def write_manifest(
     archive_path: Path,
     job: JobConfig,
-    stats: "BackupStats",
+    stats: BackupStats,
     started_at: datetime,
     finished_at: datetime,
     archive_sha256: str,
@@ -53,7 +53,7 @@ def write_sha256(archive_path: Path) -> Path:
         for chunk in iter(lambda: handle.read(65536), b""):
             digest.update(chunk)
     sha_path = Path(str(archive_path) + ".sha256")
-    atomic_write_bytes(sha_path, f"{digest.hexdigest()}  {archive_path.name}\n".encode("utf-8"))
+    atomic_write_bytes(sha_path, f"{digest.hexdigest()}  {archive_path.name}\n".encode())
     return sha_path
 
 

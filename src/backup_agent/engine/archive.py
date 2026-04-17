@@ -1,42 +1,28 @@
 from __future__ import annotations
 
-import hashlib
 import os
 import tarfile
-from pathlib import Path
-from typing import IO
+from contextlib import ExitStack
+from typing import IO, Any
 
 import zstandard
 
 from backup_agent.engine.walker import FSEntry
 
 
-class HashingWriter:
-    def __init__(self, output: IO[bytes]) -> None:
-        self._output = output
-        self._hash = hashlib.sha256()
-
-    def write(self, data: bytes) -> int:
-        self._hash.update(data)
-        return self._output.write(data)
-
-    def flush(self) -> None:
-        self._output.flush()
-
-    def hexdigest(self) -> str:
-        return self._hash.hexdigest()
-
-
 class Archiver:
     def __init__(self, output: IO[bytes], level: int, threads: int) -> None:
         compressor = zstandard.ZstdCompressor(level=level, threads=threads)
-        self._zstd_stream = compressor.stream_writer(output, closefd=False)
-        self._tar = tarfile.open(
-            fileobj=self._zstd_stream,
-            mode="w|",
-            format=tarfile.PAX_FORMAT,
-            encoding="utf-8",
-            errors="surrogateescape",
+        self._exit_stack = ExitStack()
+        self._zstd_stream: Any = compressor.stream_writer(output, closefd=False)
+        self._tar = self._exit_stack.enter_context(
+            tarfile.open(  # noqa: SIM115
+                fileobj=self._zstd_stream,
+                mode="w|",
+                format=tarfile.PAX_FORMAT,
+                encoding="utf-8",
+                errors="surrogateescape",
+            )
         )
 
     def add(self, entry: FSEntry) -> int:
@@ -61,3 +47,4 @@ class Archiver:
         self._tar.close()
         self._zstd_stream.flush(zstandard.FLUSH_FRAME)
         self._zstd_stream.close()
+        self._exit_stack.close()

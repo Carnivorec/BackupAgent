@@ -89,7 +89,7 @@ def _compile_regex_list(patterns: list[str]) -> list[re.Pattern[bytes]]:
 
 @dataclass
 class Excluder:
-    rules: "ExcludeRules"
+    rules: ExcludeRules
     _file_globs: list[re.Pattern[bytes]] = field(init=False)
     _dir_globs: list[re.Pattern[bytes]] = field(init=False)
     _regexes: list[re.Pattern[bytes]] = field(init=False)

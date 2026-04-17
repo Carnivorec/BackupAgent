@@ -7,8 +7,8 @@ from typing import Literal
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from backup_agent.config import defaults
-from backup_agent.errors import ConfigError
 from backup_agent.engine.exclusion import glob_to_regex_bytes
+from backup_agent.errors import ConfigError
 
 JOB_NAME_RE = re.compile(r"^[a-zA-Z0-9_-]{1,64}$")
 
@@ -63,7 +63,7 @@ class Schedule(BaseModel):
     cron: str | None = None
 
     @model_validator(mode="after")
-    def _exactly_one(self) -> "Schedule":
+    def _exactly_one(self) -> Schedule:
         if (self.interval_seconds is None) == (self.cron is None):
             raise ValueError("schedule must set exactly one of interval_seconds / cron")
         return self
@@ -102,7 +102,7 @@ class JobConfig(BaseModel):
         return value
 
     @model_validator(mode="after")
-    def _validate_source_destination(self) -> "JobConfig":
+    def _validate_source_destination(self) -> JobConfig:
         if self.source == self.destination:
             raise ValueError("source == destination")
         try:
