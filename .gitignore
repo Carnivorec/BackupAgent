@@ -1,4 +1,4 @@
-# Python
+﻿# Python
 __pycache__/
 *.py[cod]
 *$py.class
@@ -16,6 +16,9 @@ ENV/
 # Worktrees
 .worktrees/
 .worktrees
+
+# Workspace trash / staged deletions
+/.delete/
 
 # IDE
 .idea/
@@ -39,6 +42,7 @@ Thumbs.db
 *.part
 state.json
 *.lock
+!uv.lock
 
 # 真实配置（不提交，只提交 example）
 config.toml
