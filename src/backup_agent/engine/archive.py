@@ -1,13 +1,21 @@
 from __future__ import annotations
 
+import errno
 import os
 import tarfile
 from contextlib import ExitStack
+from dataclasses import dataclass
 from typing import IO, Any
 
 import zstandard
 
 from backup_agent.engine.walker import FSEntry
+
+
+@dataclass(frozen=True)
+class ArchiveAddResult:
+    raw_size: int = 0
+    skipped_error: BaseException | None = None
 
 
 class Archiver:
@@ -25,26 +33,42 @@ class Archiver:
             )
         )
 
-    def add(self, entry: FSEntry) -> int:
+    def add(self, entry: FSEntry) -> ArchiveAddResult:
         arcname = os.fsdecode(entry.rel_path)
         abs_path = os.fsdecode(entry.abs_path)
         if entry.kind == "dir":
-            tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
-            self._tar.addfile(tarinfo)
-            return 0
+            try:
+                tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
+                self._tar.addfile(tarinfo)
+            except (OSError, tarfile.TarError) as exc:
+                return self._maybe_skip(exc)
+            return ArchiveAddResult()
         if entry.kind == "symlink":
-            tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
-            self._tar.addfile(tarinfo)
-            return 0
+            try:
+                tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
+                self._tar.addfile(tarinfo)
+            except (OSError, tarfile.TarError) as exc:
+                return self._maybe_skip(exc)
+            return ArchiveAddResult()
         if entry.kind == "file":
-            tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
-            with open(abs_path, "rb") as handle:
-                self._tar.addfile(tarinfo, fileobj=handle)
-            return int(entry.stat_result.st_size if entry.stat_result is not None else tarinfo.size)
-        return 0
+            try:
+                tarinfo = self._tar.gettarinfo(abs_path, arcname=arcname)
+                with open(abs_path, "rb") as handle:
+                    self._tar.addfile(tarinfo, fileobj=handle)
+            except (OSError, tarfile.TarError) as exc:
+                return self._maybe_skip(exc)
+            return ArchiveAddResult(
+                raw_size=int(entry.stat_result.st_size if entry.stat_result is not None else tarinfo.size)
+            )
+        return ArchiveAddResult()
 
     def close(self) -> None:
         self._tar.close()
         self._zstd_stream.flush(zstandard.FLUSH_FRAME)
         self._zstd_stream.close()
         self._exit_stack.close()
+
+    def _maybe_skip(self, exc: BaseException) -> ArchiveAddResult:
+        if isinstance(exc, OSError) and exc.errno == errno.ENOSPC:
+            raise exc
+        return ArchiveAddResult(skipped_error=exc)

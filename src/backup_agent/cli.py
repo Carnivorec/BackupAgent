@@ -14,6 +14,7 @@ from backup_agent.jobs.runner import JobRunner
 from backup_agent.notify.log import LogNotifier
 from backup_agent.state.store import StateStore
 from backup_agent.storage.local import LocalStorage
+from backup_agent.utils.humanize import humanize_bytes
 
 
 @click.group()
@@ -102,7 +103,14 @@ def status(ctx: click.Context) -> None:
         if not job_state:
             click.echo(f"{job.name}: never-run")
             continue
-        click.echo(f"{job.name}: {job_state['last_status']} archive={job_state.get('last_archive')}")
+        size_bytes = int(job_state.get("last_archive_size_bytes", 0) or 0)
+        click.echo(
+            f"{job.name}: {job_state['last_status']} "
+            f"archive={job_state.get('last_archive')} "
+            f"size={humanize_bytes(size_bytes)} "
+            f"last_run={job_state.get('last_run_at')} "
+            f"duration={job_state.get('last_duration_seconds')}s"
+        )
 
 
 def _get_job(cfg: AppConfig, job_name: str) -> JobConfig:

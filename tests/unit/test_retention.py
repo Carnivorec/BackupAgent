@@ -64,3 +64,33 @@ def test_retention_cleaner_applies_keep_days_and_keep_count_union(tmp_path: Path
         "demo-20260410T010203.tar.zst",
         "demo-20260412T010203.tar.zst",
     ]
+
+
+def test_retention_cleaner_only_deletes_archives_for_current_job_in_shared_destination(tmp_path: Path) -> None:
+    from backup_agent.retention.cleaner import RetentionCleaner
+
+    shared_destination = tmp_path / "archives"
+    job = make_job(tmp_path, keep_count=1)
+    other_source = tmp_path / "other-source"
+    other_source.mkdir()
+    job = job.model_copy(update={"destination": shared_destination})
+    other_job = JobConfig(
+        name="other",
+        source=other_source,
+        destination=shared_destination,
+        schedule=Schedule(interval_seconds=3600),
+        retention=Retention(keep_days=0, keep_count=1, cleanup_interval_seconds=3600),
+        exclude=ExcludeRules(),
+    )
+    storage = LocalStorage(shared_destination)
+
+    create_archive(shared_destination / "demo-20260415T010203.tar.zst", age_days=3)
+    create_archive(shared_destination / "other-20260416T010203.tar.zst", age_days=2)
+    create_archive(shared_destination / "demo-20260417T010203.tar.zst", age_days=1)
+
+    deleted = RetentionCleaner(job, storage).run()
+
+    assert [path.name for path in deleted] == ["demo-20260415T010203.tar.zst"]
+    assert (shared_destination / "other-20260416T010203.tar.zst").exists()
+    assert (shared_destination / "demo-20260417T010203.tar.zst").exists()
+    assert other_job.destination == job.destination

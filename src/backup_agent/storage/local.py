@@ -57,7 +57,7 @@ class LocalStorage(StorageBackend):
     def write_sidecar(self, path: Path, content: bytes) -> None:
         atomic_write_bytes(path, content)
 
-    def build_name_pattern(self, template: str) -> re.Pattern[str]:
+    def build_name_pattern(self, template: str, replacements: dict[str, str] | None = None) -> re.Pattern[str]:
         token_patterns = {
             "{job}": r"[^/]+",
             "{timestamp}": r"[^/]+",
@@ -65,9 +65,11 @@ class LocalStorage(StorageBackend):
             "{date}": r"\d{8}",
             "{time}": r"\d{6}",
         }
+        replacements = replacements or {}
         regex = re.escape(template)
         for token, pattern in token_patterns.items():
-            regex = regex.replace(re.escape(token), pattern)
+            replacement = re.escape(replacements[token]) if token in replacements else pattern
+            regex = regex.replace(re.escape(token), replacement)
         return re.compile(f"^{regex}$")
 
     def _unique_path(self, path: Path) -> Path:

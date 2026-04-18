@@ -66,6 +66,9 @@ def test_run_once_and_status_commands_use_state_store(tmp_path: Path) -> None:
     assert status_result.exit_code == 0
     assert "demo" in status_result.output
     assert "success" in status_result.output
+    assert "last_run=" in status_result.output
+    assert "duration=" in status_result.output
+    assert "size=" in status_result.output
 
 
 def test_dryrun_lists_included_and_excluded_paths(tmp_path: Path) -> None:

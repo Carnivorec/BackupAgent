@@ -200,3 +200,26 @@ def test_reload_config_keeps_previous_config_on_invalid_update(tmp_path: Path) -
     reloaded = reload_config(config_path, original)
 
     assert reloaded is original
+
+
+def test_load_config_rejects_invalid_cron_expression(tmp_path: Path) -> None:
+    source = tmp_path / "source"
+    source.mkdir()
+    destination = tmp_path / "archives"
+    config_path = write_config(
+        tmp_path / "config.toml",
+        f'''
+        [[jobs]]
+        name = "broken-cron"
+        source = "{toml_path(source)}"
+        destination = "{toml_path(destination)}"
+
+        [jobs.schedule]
+        cron = "invalid cron"
+        ''',
+    )
+
+    from backup_agent.config.loader import load_config
+
+    with pytest.raises(ConfigError, match="cron"):
+        load_config(config_path)

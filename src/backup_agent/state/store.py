@@ -40,9 +40,13 @@ class StateStore:
                 },
             )
             state["last_run_at"] = result.started_at.isoformat()
+            state["last_finished_at"] = result.finished_at.isoformat()
             state["last_status"] = result.status
             state["last_archive"] = result.archive_path.name if result.archive_path else None
+            state["last_archive_size_bytes"] = result.archive_size_bytes
             state["last_duration_seconds"] = (result.finished_at - result.started_at).total_seconds()
+            state["last_file_count"] = result.file_count
+            state["last_excluded_count"] = result.excluded_count
             state["last_error"] = result.error_message
             state["total_runs"] = int(state.get("total_runs", 0)) + 1
             if result.status == "success":

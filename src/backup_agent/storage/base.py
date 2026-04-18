@@ -41,5 +41,5 @@ class StorageBackend(abc.ABC):
         raise NotImplementedError
 
     @abc.abstractmethod
-    def build_name_pattern(self, template: str) -> re.Pattern[str]:
+    def build_name_pattern(self, template: str, replacements: dict[str, str] | None = None) -> re.Pattern[str]:
         raise NotImplementedError

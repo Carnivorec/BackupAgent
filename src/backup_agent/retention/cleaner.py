@@ -3,8 +3,12 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
+import structlog
+
 from backup_agent.config.schema import JobConfig
 from backup_agent.storage.base import ArchiveInfo, StorageBackend
+
+LOGGER = structlog.get_logger(__name__)
 
 
 class RetentionCleaner:
@@ -15,7 +19,9 @@ class RetentionCleaner:
 
     def run(self) -> list[Path]:
         build_pattern = self._storage.build_name_pattern
-        archives = self._storage.list_archives(build_pattern(self._job.archive_name_template))
+        archives = self._storage.list_archives(
+            build_pattern(self._job.archive_name_template, replacements={"{job}": self._job.name})
+        )
         victims: set[ArchiveInfo] = set()
 
         if self._job.retention.keep_days > 0:
@@ -30,4 +36,5 @@ class RetentionCleaner:
         for info in sorted(victims, key=lambda item: item.mtime)[: self._max_delete_per_run]:
             self._storage.delete_archive(info)
             deleted.append(info.path)
+            LOGGER.info("retention.delete", job=self._job.name, archive=info.path.name, mtime=info.mtime.isoformat())
         return deleted

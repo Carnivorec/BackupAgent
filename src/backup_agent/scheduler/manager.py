@@ -63,6 +63,9 @@ class SchedulerManager:
             self._scheduler.remove_job(job.id)
         self.register_all(jobs)
 
+    def reconfigure(self, cfg: AppConfig) -> None:
+        self._cfg = cfg
+
     def start(self) -> None:
         self._scheduler.start()
 
@@ -72,6 +75,10 @@ class SchedulerManager:
 
     def job_ids(self) -> list[str]:
         return [job.id for job in self._scheduler.get_jobs()]
+
+    @property
+    def runner(self) -> JobRunner:
+        return self._runner
 
     def _build_trigger(self, schedule: Schedule) -> tuple[Any, dict[str, int]]:
         if schedule.interval_seconds is not None:

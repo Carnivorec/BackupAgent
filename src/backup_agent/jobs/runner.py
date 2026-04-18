@@ -7,6 +7,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
+import structlog
+
 from backup_agent.engine.backup import BackupEngine
 from backup_agent.errors import AlreadyRunning, DiskFullError, SourceUnavailableError
 from backup_agent.retention.cleaner import RetentionCleaner
@@ -14,6 +16,8 @@ from backup_agent.state.lock import FileLock
 from backup_agent.utils.fs import ensure_dir, get_disk_usage, move_to_delete
 from backup_agent.utils.humanize import humanize_bytes
 from backup_agent.utils.time import utcnow
+
+LOGGER = structlog.get_logger(__name__)
 
 if TYPE_CHECKING:
     from backup_agent.config.schema import AppConfig, JobConfig
@@ -49,13 +53,20 @@ class JobRunner:
         self._notifier = notifier
         self._storage_factory = storage_factory
 
+    def reconfigure(self, cfg: AppConfig, state: StateStore) -> None:
+        self._cfg = cfg
+        self._state = state
+
     def run(self, job: JobConfig) -> JobResult:
         started_at = utcnow()
         lock_path = self._cfg.agent.lock_dir / f"{job.name}.lock"
+        LOGGER.info("backup.start", job=job.name, source=str(job.source), destination=str(job.destination))
         try:
             with FileLock(lock_path, blocking=False):
                 self._preflight(job)
-                archive_path, stats = BackupEngine(job).run(self._storage_factory(job))
+                archive_path, stats = BackupEngine(
+                    job, manifest_include_entries=self._cfg.agent.manifest_include_entries
+                ).run(self._storage_factory(job))
                 result = JobResult(
                     job_name=job.name,
                     started_at=started_at,
@@ -105,8 +116,13 @@ class JobRunner:
 
     def cleanup(self, job: JobConfig) -> None:
         lock_path = self._cfg.agent.lock_dir / f"cleanup-{job.name}.lock"
-        with FileLock(lock_path, blocking=False):
-            RetentionCleaner(job, self._storage_factory(job)).run()
+        try:
+            with FileLock(lock_path, blocking=False):
+                LOGGER.info("retention.start", job=job.name)
+                deleted = RetentionCleaner(job, self._storage_factory(job)).run()
+                LOGGER.info("retention.done", job=job.name, deleted_count=len(deleted))
+        except AlreadyRunning:
+            LOGGER.info("retention.skipped", job=job.name, reason="AlreadyRunning")
 
     def _preflight(self, job: JobConfig) -> None:
         if not job.source.exists() or not job.source.is_dir() or not os.access(job.source, os.R_OK):
@@ -122,3 +138,4 @@ class JobRunner:
             raise DiskFullError(f"free={free_percent:.1f}% < min={job.min_free_percent:.1f}%")
         for part_file in job.destination.glob("*.part"):
             move_to_delete(part_file)
+            LOGGER.warning("backup.part.cleanup", job=job.name, path=str(part_file))

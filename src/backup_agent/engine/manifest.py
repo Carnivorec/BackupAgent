@@ -3,15 +3,27 @@ from __future__ import annotations
 import hashlib
 import json
 import socket
+from collections.abc import Iterable
+from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
+
+import zstandard
 
 from backup_agent.config.schema import JobConfig
 from backup_agent.utils.fs import atomic_write_bytes
 
 if TYPE_CHECKING:
     from backup_agent.engine.backup import BackupStats
+
+
+@dataclass(frozen=True)
+class ManifestEntry:
+    rel_path: str
+    size: int
+    mtime: float
+    kind: str
 
 
 def write_manifest(
@@ -45,6 +57,17 @@ def write_manifest(
     }
     atomic_write_bytes(manifest_path, json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8"))
     return manifest_path
+
+
+def write_manifest_entries(archive_path: Path, entries: Iterable[ManifestEntry]) -> Path:
+    entries_path = Path(str(archive_path) + ".manifest.ndjson.zst")
+    payload = bytearray()
+    for entry in entries:
+        payload.extend(json.dumps(asdict(entry), ensure_ascii=False).encode("utf-8"))
+        payload.extend(b"\n")
+    compressed = zstandard.ZstdCompressor().compress(bytes(payload))
+    atomic_write_bytes(entries_path, compressed)
+    return entries_path
 
 
 def write_sha256(archive_path: Path) -> Path:

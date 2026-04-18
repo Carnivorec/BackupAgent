@@ -4,6 +4,7 @@ import re
 from pathlib import Path
 from typing import Literal
 
+from apscheduler.triggers.cron import CronTrigger
 from pydantic import BaseModel, Field, field_validator, model_validator
 
 from backup_agent.config import defaults
@@ -61,6 +62,17 @@ class Retention(BaseModel):
 class Schedule(BaseModel):
     interval_seconds: int | None = Field(default=None, ge=60)
     cron: str | None = None
+
+    @field_validator("cron")
+    @classmethod
+    def _validate_cron(cls, value: str | None) -> str | None:
+        if value is None:
+            return value
+        try:
+            CronTrigger.from_crontab(value)
+        except ValueError as exc:
+            raise ValueError(f"invalid cron expression: {value!r}") from exc
+        return value
 
     @model_validator(mode="after")
     def _exactly_one(self) -> Schedule:
