@@ -9,9 +9,6 @@
 - 一台机器上配置多个独立 job，分别定义计划、保留和排除规则
 - 需要可审计的产物：压缩包、校验文件、摘要清单、结构化日志
 
-## 非目标
-
-当前项目不是对象存储同步器，也不是去重备份、增量块存储或端到端加密方案。它专注于：**单机、本地目录、可验证产物、可运维部署**。
 
 ## 核心特性
 
@@ -320,7 +317,7 @@ make clean
 当前仓库约定：
 
 - **提交**：源码、测试、部署脚本、文档、`uv.lock`
-- **忽略**：`.venv/`、缓存目录、根目录 `.delete/`、运行期 `state.json`、`.part`、真实 `config.toml`
+- **忽略**：`.venv/`、缓存目录、任意层级 `.delete/`、运行期 `state.json`、`.part`、真实 `config.toml`
 - **不要提交**：本机生成的临时文件、运行状态、私有配置、日志缓存
 
 这意味着：
@@ -328,6 +325,7 @@ make clean
 - `uv.lock` 是依赖锁文件，**应该跟随代码一起提交**
 - `config.toml` 不提交，只提交 `deploy/config.example.toml`
 - 执行 `make clean` 后出现的根目录 `.delete/` 不应进入版本控制
+- 文档或运行目录下的嵌套 `.delete/`（例如 `docs/.delete/`）同样不应进入版本控制
 
 ## 故障排查
 
@@ -369,12 +367,3 @@ uv run backup-agent status --config /etc/backup-agent/config.toml
 - [`docs/troubleshooting.md`](docs/troubleshooting.md)：常见故障与排障命令
 - [`docs/design.md`](docs/design.md)：设计文档、实现取舍与目录结构说明
 
----
-
-**文档更新时间**：2026-04-18 11:28:35
-
-**本次更新摘要**：
-
-- 扩展 README，覆盖使用者与开发者两类读者
-- 增补配置、CLI、部署、开发流程、排障与仓库卫生说明
-- 明确 `uv.lock` 需要提交、运行期产物与缓存目录需要忽略

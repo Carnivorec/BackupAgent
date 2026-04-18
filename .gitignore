@@ -18,7 +18,7 @@ ENV/
 .worktrees
 
 # Workspace trash / staged deletions
-/.delete/
+.delete/
 
 # IDE
 .idea/
